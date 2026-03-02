@@ -58,3 +58,4 @@ def dokter_tanaman(nama_file_gambar):
 
 # Menjalankan fungsi
 dokter_tanaman("daun.jpg")
+
