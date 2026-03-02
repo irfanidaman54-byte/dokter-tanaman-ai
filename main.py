@@ -1,61 +1,55 @@
+import streamlit as st
 from PIL import Image
 
-def dokter_tanaman(nama_file_gambar):
-    print(f"--- Menganalisa {nama_file_gambar} ---")
+st.title("🌿 Dokter Tanaman AI")
+st.write("Selamat datang! Masukkan foto daun untuk mengecek kesehatannya.")
+
+file_foto = st.file_uploader("Upload Foto Daun di sini", type=['jpg', 'jpeg', 'png'])
+
+if file_foto is not None:
+    img = Image.open(file_foto)
+    st.image(img, caption="Daun yang akan diperiksa", use_container_width=True)
     
-    try:
-        # Membuka gambar
-        img = Image.open(nama_file_gambar)
+    if st.button("🔍 Mulai Diagnosa"):
+        st.write("⏳ Dokter sedang memeriksa...")
+        
         img = img.convert('RGB')
+        img = img.resize((100, 100))
         lebar, tinggi = img.size
-    except:
-        print("ERROR: Gambar 'daun.jpg' tidak ditemukan di folder ini!")
-        return
+        
+        pixel_sehat = 0
+        pixel_kuning = 0
+        pixel_cokelat = 0
+        total_pixel = 0
 
-    pixel_sehat = 0
-    pixel_sakit = 0
-    total_pixel = 0
+        for x in range(lebar):
+            for y in range(tinggi):
+                r, g, b = img.getpixel((x, y))
+                if sum((r,g,b)) < 50 or sum((r,g,b)) > 700:
+                    continue 
+                total_pixel += 1
+                
+                if g > r and g > b:
+                    pixel_sehat += 1
+                elif r > g and r < 150:
+                    pixel_cokelat += 1
+                else:
+                    pixel_kuning += 1
 
-    # Scanning gambar
-    # Kita pakai step 10 agar lebih cepat (melompati setiap 10 pixel)
-    for x in range(0, lebar, 10):
-        for y in range(0, tinggi, 10):
-            r, g, b = img.getpixel((x, y))
+        if total_pixel == 0:
+            st.error("❌ Gambar kosong atau background terlalu dominan.")
+        else:
+            persen_kuning = (pixel_kuning / total_pixel) * 100
+            persen_cokelat = (pixel_cokelat / total_pixel) * 100
             
-            # Abaikan background putih/hitam
-            if sum((r,g,b)) < 50 or sum((r,g,b)) > 700:
-                continue 
-
-            total_pixel += 1
-
-            # Logika: Hijau vs Merah
-            if g > r and g > b:
-                pixel_sehat += 1
+            st.markdown("### 📊 Hasil Analisis:")
+            st.write(f"- Hijau (Sehat): **{100 - (persen_kuning + persen_cokelat):.1f}%**")
+            st.write(f"- Kuning (Sakit): **{persen_kuning:.1f}%**")
+            st.write(f"- Cokelat (Kering): **{persen_cokelat:.1f}%**")
+            
+            if persen_cokelat > 15:
+                st.error("🥀 KEKURANGAN AIR! Segera siram tanamanmu.")
+            elif persen_kuning > 15:
+                st.warning("⚠️ ADA PENYAKIT/HAMA! Cek kutu atau butuh pupuk.")
             else:
-                pixel_sakit += 1
-
-    if total_pixel == 0:
-        print("Tidak ada objek daun terdeteksi.")
-        return
-
-    # Hitung Persentase
-    persentase_sakit = (pixel_sakit / total_pixel) * 100
-    
-    print(f"Total Sampel Titik: {total_pixel}")
-    print(f"Titik Hijau (Sehat): {pixel_sehat}")
-    print(f"Titik Cokelat/Kuning (Sakit): {pixel_sakit}")
-    print("------------------------------------------------")
-    print(f"TINGKAT KERUSAKAN: {persentase_sakit:.2f}%")
-    
-    if persentase_sakit < 10:
-        print("Diagnosa: Tanaman SEHAT! 🌿")
-    elif persentase_sakit < 40:
-        print("Diagnosa: WASPADA! Ada tanda penyakit. ⚠️")
-    else:
-        print("Diagnosa: BAHAYA! Tanaman butuh obat. 🚑")
-    
-    input("\nTekan Enter untuk keluar...")
-
-# Menjalankan fungsi
-dokter_tanaman("daun.jpg")
-
+                st.success("✅ SEHAT! Tanamanmu mendapat air & nutrisi cukup.")
